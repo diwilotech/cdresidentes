@@ -29,7 +29,7 @@
     "not_found_handling": "404-page",
     // Pasan por el Worker: login y panel de cada administración (/<dirección>), páginas (exigen sesión), API, portal y MCP.
     // Los archivos estáticos (css, js, íconos…) se sirven directo.
-    "run_worker_first": ["/*", "!/css/*", "!/js/*", "!/icons/*", "!/assets/*", "!/admin/assets/*", "!/favicon.svg", "!/manifest.json", "!/sw.js", "!/404.html"]
+    "run_worker_first": ["/*", "!/css/*", "!/js/*", "!/icons/*", "!/assets/*", "!/admin/assets/*", "!/favicon.svg", "!/manifest.json", "!/sw.js", "!/privacidad", "!/dmca", "!/404.html"]
   },
 
   "d1_databases": [
