@@ -55,7 +55,7 @@
   // Módulos horizontales (Inicio, Marca, IA, Finanzas, Marketing, Nómina): Worker central «Diwilo Modulos» por RPC (modulos.app.json → "centrales").
   "services": [{ "binding": "MODULOS", "service": "diwilo-modulos", "entrypoint": "Modulos" }],
 
-  "vars": {
+  "vars": { "DIWILO_APP": "residentes", 
     "APP_NAME": "CD Residentes",
     "DEFAULT_COUNTRY_CODE": "57",
     "SMTP_HOST": "smtp.gmail.com",

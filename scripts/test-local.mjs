@@ -146,6 +146,25 @@ try {
   await app(`/api/admin/team/${eq.data.userId}`, { method: 'DELETE' });
   const portal = await client()(`/api/public/portal/login`, { method: 'POST', body: { unit_id: U.id, doc: '1020304050' } });
   check('El portal responde (con o sin ese contrato) sin romperse', portal.status < 500, String(portal.status));
+
+  // --- Ingreso con Google vía Diwilo (src/api/ingreso-externo.js) ---
+  {
+    const K = await newBusiness('Ingreso Google', { login: true });
+    const sub = `g-${Date.now()}`;
+    const p1 = await diwilo('POST', '/ingreso-externo', { proveedor: 'google', sub, email: K.mail, email_verificado: true });
+    const nav = client();
+    const e1 = await nav(`/api/auth/externo?t=${p1.data.token}`);
+    const me = await nav('/api/admin/auth/me');
+    const otra = await client()(`/api/auth/externo?t=${p1.data.token}`);
+    check('Ingreso con Google: Diwilo pide el pase y la persona entra (una sola vez)', p1.status === 200 && e1.status === 302 && me.status === 200 && me.data.email === K.mail && (otra.headers.get('location') || '').includes('#ingreso=vencido'), JSON.stringify([p1, e1.status, me.status]));
+    check('Ingreso con Google: correo sin verificar o sin cuenta no entra (404)', (await diwilo('POST', '/ingreso-externo', { proveedor: 'google', sub: `${sub}-x`, email: K.mail, email_verificado: false })).status === 404
+      && (await diwilo('POST', '/ingreso-externo', { proveedor: 'google', sub: `${sub}-y`, email: `nadie${Date.now()}@ejemplo.com`, email_verificado: true })).status === 404);
+    const as = await K.app('/api/auth/externo/asociar', { method: 'POST', body: { proveedor: 'google' } });
+    const pase = new URL(as.data.url).searchParams.get('asociar');
+    const p2 = await diwilo('POST', '/ingreso-externo', { proveedor: 'google', sub: `${sub}-o`, email: 'personal@gmail.com', email_verificado: true, asociar: pase });
+    const cuentas = (await K.app('/api/auth/externo/cuentas')).data.rows || [];
+    check('Ingreso con Google: asociar un Google con otro correo', as.status === 200 && as.data.url.includes('app=residentes&asociar=') && p2.status === 200 && cuentas.some((c) => c.email === 'personal@gmail.com'), JSON.stringify([as.status, p2.status, cuentas]));
+  }
 } catch (e) {
   console.error(e);
   process.exitCode = 1;

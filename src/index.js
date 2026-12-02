@@ -12,6 +12,7 @@ import { HttpError, errorResponse, json } from './lib/http.js';
 import { authenticate, loadSession, loadPortalSession } from './lib/auth.js';
 import { slugFromPath, businessBySlug, isMember, isResident, homePath, RESERVED } from './lib/tenant.js';
 import * as authApi from './api/auth.js';
+import * as ingresoExternoApi from './api/ingreso-externo.js';
 import * as platformApi from './api/platform.js';
 import * as platformModulesApi from './api/platform-modules.js';
 import * as meApi from './api/me.js';
@@ -38,7 +39,7 @@ const router = new Router();
 // platform va primero. Agrega aquí cada módulo nuevo de src/api/ (y su entrada en modulos.app.json).
 // Los horizontales (Inicio, Marca, IA, Finanzas, Marketing, Nómina) no van aquí: se piden en modulos.app.json → "centrales" y viven en Diwilo Modulos.
 const MODULE_APIS = [businessApi, dashboardApi, propertiesApi, unitsApi, billingApi, chargesApi, requestsApi, pqrsApi, bookingsApi, petsApi, noticesApi, filesApi, aiApi, portalApi];
-for (const mod of [platformApi, platformModulesApi, authApi, meApi, settingsApi, mcpApi, ...MODULE_APIS]) if (typeof mod.routes === 'function') mod.routes(router);
+for (const mod of [platformApi, platformModulesApi, ingresoExternoApi, authApi, meApi, settingsApi, mcpApi, ...MODULE_APIS]) if (typeof mod.routes === 'function') mod.routes(router);
 
 const SECURITY_HEADERS = {
   'x-frame-options': 'SAMEORIGIN',   // el panel carga las páginas de los módulos en un marco del mismo sitio
