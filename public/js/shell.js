@@ -75,11 +75,10 @@
         <div class="dropdown">
           <button class="dw-user" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menú de usuario"><span class="dw-avatar">${esc(initials)}</span><i class="bi bi-chevron-down small d-none d-sm-inline"></i></button>
           <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-            <li class="px-3 py-2"><div class="fw-semibold">${esc(me.user.name || me.user.email)}</div><div class="small text-body-secondary">${esc(me.user.email)} · ${ROLE[me.role] || esc(me.role)}</div></li>
+            <li class="px-3 py-2"><div class="fw-semibold">${esc(me.user.name || me.user.email)}</div><div class="small text-body-secondary d-flex align-items-center gap-1 flex-wrap"><span data-google-mark hidden></span>${esc(me.user.email)} · ${ROLE[me.role] || esc(me.role)}</div><button type="button" class="btn btn-sm btn-outline-secondary mt-2 d-inline-flex align-items-center gap-1" data-google-asociar hidden></button></li>
             <li><hr class="dropdown-divider"></li>
             ${me.businesses.length > 1 ? `<li><h6 class="dropdown-header">Cambiar de negocio</h6></li>${me.businesses.map((b) => `<li><button class="dropdown-item ${b.id === me.business.id ? 'active' : ''}" data-biz="${esc(b.id)}"><i class="bi bi-shop me-2"></i>${esc(b.name)}</button></li>`).join('')}<li><hr class="dropdown-divider"></li>` : ''}
             ${canManage && me.modules.some((m) => m.id === 'marca') ? `<li><a class="dropdown-item" data-mod="marca" href="/staff/marca.html"><i class="bi bi-palette me-2"></i>Color y marca</a></li>` : ''}
-            <li><button class="dropdown-item" data-google-asociar><i class="bi bi-google me-2"></i><span>Asociar mi cuenta de Google</span></button></li>
             <li><button class="dropdown-item" data-pass><i class="bi bi-key me-2"></i>Cambiar contraseña</button></li>
             <li><a class="dropdown-item" href="/privacidad" target="_blank" rel="noopener"><i class="bi bi-shield-check me-2"></i>Política de datos</a></li>
             <li><hr class="dropdown-divider"></li>
@@ -186,21 +185,21 @@
     cargar();
   }
 
-  // Ingreso con Google (vía Diwilo): asociar la cuenta de Google al usuario, para entrar con ella aunque su correo sea otro
+  // Ingreso con Google (vía Diwilo): el logo de Google junto al correo si está asociada; si no, botón «Asociar Google» (para entrar con Google aunque su correo sea otro)
   async function iniciarGoogle() {
-    const b = document.querySelector('[data-google-asociar]'); if (!b) return;
-    let cuentas = [];
-    const pintar = () => { const g = cuentas.find((x) => x.proveedor === 'google'); b.querySelector('span').textContent = g ? `Google asociado${g.email ? ` (${g.email})` : ''}` : 'Asociar mi cuenta de Google'; b.querySelector('i').className = `bi bi-google me-2${g ? ' text-success' : ''}`; };
-    try { const d = await api('/api/auth/externo/cuentas'); cuentas = d.rows || []; if (!d.entrar) { b.closest('li').hidden = true; return; } pintar(); } catch (_) { b.closest('li').hidden = true; return; }
-    b.onclick = async () => {
-      const g = cuentas.find((x) => x.proveedor === 'google');
-      if (g) {
-        if (!(await window.App.confirm({ title: '¿Quitar Google?', text: 'Ya no podrás entrar con esa cuenta de Google; sigues entrando con tu correo y contraseña.', ok: 'Quitar' }))) return;
-        await api('/api/auth/externo/cuentas/google', { method: 'DELETE' }).catch(() => {}); cuentas = []; pintar(); window.App?.toast?.('Google quitado'); return;
-      }
-      try { const r = await api('/api/auth/externo/asociar', { method: 'POST', body: { proveedor: 'google' } }); location.href = r.url; } catch (e) { window.App?.toast?.(e.message, false); }
+    const mark = document.querySelector('[data-google-mark]'), b = document.querySelector('[data-google-asociar]');
+    if (!mark || !b) return;
+    let d; try { d = await api('/api/auth/externo/cuentas'); } catch (_) { return; }
+    const g = (d.rows || []).find((x) => x.proveedor === 'google');
+    if (g) { mark.innerHTML = '<svg width="14" height="14" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>'; mark.title = `Google asociado${g.email ? `: ${g.email}` : ''}`; mark.hidden = false; return; }
+    if (!d.entrar) return;
+    b.innerHTML = '<svg width="14" height="14" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>Asociar Google</span>'; b.hidden = false;
+    b.onclick = async (e) => {
+      e.stopPropagation();
+      try { const r = await api('/api/auth/externo/asociar', { method: 'POST', body: { proveedor: 'google' } }); location.href = r.url; } catch (x) { window.App?.toast?.(x.message, false); }
     };
   }
+
 
   function iniciarPanel() {
     const frame = document.getElementById('dw-frame');
