@@ -41,6 +41,22 @@
     const d = await App.api('/dashboard' + App.qs());
     return { unidades: App.fmtNum(d.units, 0), pqrs: d.pqrs.open, porteria: d.requests.visitsToday, cartera: moneyShort(d.cartera.overdue) };
   };
+  // El edificio real del conjunto elegido para la figura: torres → pisos (el número sin sus dos últimas cifras) → una ventana por unidad
+  window.DwInicioEdificio = async () => {
+    await ready;
+    const pid = App.currentProperty();
+    if (!pid) return null;
+    const { items } = await App.api('/units' + App.qs({ property: pid }, { withProperty: false }));
+    const torres = new Map();
+    for (const u of items.filter((x) => x.kind !== 'parqueadero' && x.kind !== 'deposito')) {
+      const t = u.tower || 'Edificio', n = parseInt(String(u.number).replace(/\D/g, ''), 10), piso = Number.isFinite(n) && n >= 100 ? Math.floor(n / 100) : 0;
+      if (!torres.has(t)) torres.set(t, new Map());
+      const pisos = torres.get(t);
+      if (!pisos.has(piso)) pisos.set(piso, []);
+      pisos.get(piso).push({ n, estado: u.overdue > 0 ? 'mora' : u.occupancy === 'vacant' ? 'vacia' : 'ok' });
+    }
+    return { torres: [...torres].map(([nombre, pisos]) => ({ nombre, pisos: [...pisos].sort((a, b) => a[0] - b[0]).map(([, us]) => us.sort((a, b) => a.n - b.n).map((u) => u.estado)) })) };
+  };
 
   // ---- indicadores del conjunto activo ----
   (window.DwDashboard = window.DwDashboard || []).push({
