@@ -144,7 +144,17 @@
     const p = Math.round((used / total) * 100);
     return `<div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1" style="height:7px"><div class="progress-bar ${p > 100 ? 'bg-danger' : p >= 80 ? 'bg-warning' : ''}" style="width:${Math.min(100, p)}%"></div></div><span class="small text-body-secondary">${p}%</span></div>`;
   };
-  const kpis = (el, tiles) => { el.innerHTML = tiles.map(([l, v, sub, icon]) => `<div class="dw-card dw-kpi">${icon ? `<span class="dw-kpi__icon"><i class="bi ${esc(icon)}"></i></span>` : ''}<span><span class="dw-kpi__v d-block">${v}</span><span class="dw-kpi__l d-block">${esc(l)}</span>${sub ? `<span class="dw-kpi__d d-block">${sub}</span>` : ''}</span></div>`).join(''); };
+  // Tarjetas de cifras = la tarjeta estándar de Diwilo (DwViz.kpi de /m/dwviz.js: ícono a la derecha, gris si inactiva). Mientras carga el kit, la versión simple.
+  const kpisSimple = (el, tiles) => { el.innerHTML = tiles.map(([l, v, sub, icon]) => `<div class="dw-card dw-kpi">${icon ? `<span class="dw-kpi__icon"><i class="bi ${esc(icon)}"></i></span>` : ''}<span><span class="dw-kpi__v d-block">${v}</span><span class="dw-kpi__l d-block">${esc(l)}</span>${sub ? `<span class="dw-kpi__d d-block">${sub}</span>` : ''}</span></div>`).join(''); };
+  let vizP = null;
+  const cargarViz = () => vizP || (vizP = window.DwViz ? Promise.resolve() : new Promise((ok) => { const s = document.createElement('script'); s.src = '/m/dwviz.js'; s.onload = s.onerror = () => ok(); document.head.appendChild(s); }));
+  const kpis = (el, tiles) => {
+    if (!el) return;
+    const t = (el._kpisT = (el._kpisT || 0) + 1);
+    if (!window.DwViz) { kpisSimple(el, tiles); cargarViz().then(() => { if (window.DwViz && el._kpisT === t) kpis(el, tiles); }); return; }
+    el.classList.remove('dw-grid', 'dw-grid--kpi', 'row', 'g-2', 'g-3');
+    window.DwViz.kpis(el, tiles.map(([l, v, sub, icon, extra]) => { const html = (x) => /<[a-z]/i.test(String(x ?? '')); return { titulo: l, valor: html(v) ? '' : v, valorHtml: html(v) ? String(v) : undefined, detalle: sub && !html(sub) ? String(sub) : '', detalleHtml: sub && html(sub) ? String(sub) : '', icono: icon, ...(extra && typeof extra === 'object' ? extra : {}) }; }));
+  };
   const rank = (el, rows, fmt = num) => {
     const max = Math.max(1, ...rows.map((r) => r.n));
     el.innerHTML = rows.length ? rows.map((r) => `<div class="dw-rank"><div class="d-flex small"><span class="flex-grow-1 text-truncate">${esc(r.k)}</span><b>${esc(fmt(r.n))}</b></div><div class="progress" style="height:5px"><div class="progress-bar" style="width:${(r.n / max * 100).toFixed(1)}%"></div></div></div>`).join('')

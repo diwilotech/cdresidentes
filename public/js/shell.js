@@ -252,5 +252,17 @@
     throw e;
   });
 
+  // Agente del módulo: barra delgada plegada «Agente de …» (estándar común /m/agentemod.js, diseño de CD PMO PMI).
+  // Solo en módulos propios activos del negocio, con el módulo IA encendido y para la junta/administración.
+  const SIN_AGENTE = new Set(['inicio', 'dashboard', 'ajustes', 'equipo', 'lotuyo', 'distrito', 'conjuntos', 'panel', 'ai', 'marca']);
+  ready.then(async (me) => {
+    const main = document.querySelector('main[data-modulo]'), id = main?.dataset.modulo;
+    if (!id || SIN_AGENTE.has(id) || !me?.pageAllowed || me.role === 'staff' || !me.modules?.some((m) => m.id === 'ai') || !me.modules.some((m) => m.id === id)) return;
+    const host = document.createElement('div');
+    (main.querySelector('.dw-page-head') || main.firstElementChild)?.after(host);
+    if (!window.DwAgenteMod) await new Promise((ok) => { const s = document.createElement('script'); s.src = '/m/agentemod.js'; s.onload = s.onerror = ok; document.head.appendChild(s); });
+    if (window.DwAgenteMod) window.DwAgenteMod.montar(host, { modulo: id, titulo: main.dataset.titulo, stats: [] }); else host.remove();
+  }).catch(() => {});
+
   window.DW = { ready, applyTheme };
 })();
