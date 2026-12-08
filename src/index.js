@@ -222,6 +222,10 @@ export default worker;
 
 // Diwilo Web administra esta app por RPC (service binding con entrypoint "Platform"), sin clave compartida.
 export class Platform extends WorkerEntrypoint {
+  // Tarea diaria llamada por Diwilo Admin (su cron despierta a todas las apps: el plan gratis de Cloudflare solo permite 5 cron por cuenta)
+  diaria() {
+    return worker.scheduled({ cron: 'diwilo-admin', scheduledTime: Date.now() }, this.env, this.ctx);
+  }
   call(method, path, body, origin) {
     return platformCall(worker, this.env, this.ctx, method, path, body, origin);
   }

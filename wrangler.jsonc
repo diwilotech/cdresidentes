@@ -50,7 +50,8 @@
   "ai": { "binding": "AI" },
 
   // Tareas diarias de los módulos (3:00 a. m. Colombia).
-  "triggers": { "crons": ["0 8 * * *"] },
+  // Sin cron propio: Diwilo Admin llama a Platform.diaria() todos los días (límite de 5 cron del plan gratis)
+  "triggers": { "crons": [] },
 
   // Módulos horizontales (Inicio, Marca, IA, Finanzas, Marketing, Nómina): Worker central «Diwilo Modulos» por RPC (modulos.app.json → "centrales").
   "services": [{ "binding": "MODULOS", "service": "diwilo-modulos", "entrypoint": "Modulos" }],
