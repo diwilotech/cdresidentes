@@ -42,7 +42,11 @@ export async function llamar(c, metodo, ruta, { query, body } = {}) {
   if (metodo !== 'GET' && c.readOnly) throw new HttpError(402, 'La suscripción del negocio está vencida: solo lectura.');
   const req = new Request(url, { method: metodo, headers: { 'content-type': 'application/json' }, body: metodo === 'GET' || body === undefined ? undefined : JSON.stringify(body) });
   const h = { ...c, req, url, params };
-  if (modulo) await requireModule(h, modulo);
+  if (modulo) {   // 'cajas|cuotas' = basta con uno de los módulos (igual que authenticate)
+    let err = null;
+    for (const id of modulo.split('|')) { try { await requireModule(h, id); err = null; break; } catch (x) { err = x; } }
+    if (err) throw err;
+  }
   const res = await route.handler(h);
   if (h.audited) c.audited = true;
   if (!(res.headers.get('content-type') || '').includes('json')) throw new HttpError(415, 'Esa respuesta es un archivo o página: se ve desde la app');
