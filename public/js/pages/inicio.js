@@ -74,14 +74,13 @@
       const occ = d.occupancy, tot = (occ.owner || 0) + (occ.tenant || 0) + (occ.vacant || 0) || 1;
       const bar = (k, label, cls) => { const pct = Math.round(((occ[k] || 0) / tot) * 100); return `<div class="mb-2"><div class="d-flex justify-content-between small"><span>${label}</span><span class="mono">${occ[k] || 0} · ${pct}%</span></div><div class="progress" style="height:8px"><div class="progress-bar ${cls}" style="width:${pct}%"></div></div></div>`; };
       host.innerHTML = `
-        <div class="row g-3 mb-3">${[
-          kpi('Total unidades', App.fmtNum(d.units, 0), 'bi-house-door'),
-          kpi('Censo habitantes', App.fmtNum(d.residents, 0), 'bi-people'),
-          kpi('Cartera vencida', moneyShort(d.cartera.overdue), 'bi-cash-coin', 'red', `${d.cartera.debtors} unidades`),
-          kpi('En mora', `${moraPct}%`, 'bi-graph-down-arrow', moraPct > 10 ? 'red' : 'amber'),
-          kpi('PQRS abiertas', d.pqrs.open, 'bi-chat-square-text', d.pqrs.urgent ? 'red' : 'amber', d.pqrs.urgent ? `${d.pqrs.urgent} urgentes` : ''),
-          kpi('Visitas hoy', d.requests.visitsToday, 'bi-person-badge', 'violet', `${d.requests.pending} solicitudes pend.`),
-        ].join('')}</div>
+        <div class="dv-kpis">${[
+          // Tarjetas estándar (DwViz.kpi). Unidades, ocupadas y mora ya salen en la figura de arriba: aquí no se repiten.
+          { titulo: 'Censo habitantes', valor: App.fmtNum(d.residents, 0), detalle: 'Residentes registrados', icono: 'bi-people' },
+          { titulo: 'Cartera vencida', valor: moneyShort(d.cartera.overdue), detalle: `${d.cartera.debtors} unidades · ${moraPct}% en mora`, icono: 'bi-cash-coin', tono: d.cartera.overdue ? 'mal' : 'ok', ruta: '/staff/cartera.html' },
+          { titulo: 'PQRS abiertas', valor: d.pqrs.open, detalle: d.pqrs.urgent ? `${d.pqrs.urgent} urgentes` : 'Sin urgentes', icono: 'bi-chat-square-text', tono: d.pqrs.urgent ? 'mal' : d.pqrs.open ? 'aviso' : 'ok', activo: d.pqrs.open > 0 },
+          { titulo: 'Visitas hoy', valor: d.requests.visitsToday, detalle: `${d.requests.pending} solicitudes pend.`, icono: 'bi-person-badge', color: '#A78BFA', ruta: '/staff/porteria.html', activo: d.requests.visitsToday + d.requests.pending > 0 },
+        ].map((k) => window.DwViz ? DwViz.kpi(k) : kpi(k.titulo, k.valor, k.icono, '', k.detalle)).join('')}</div>
         <div class="row g-3">
           <div class="col-xl-8">
             <div class="card mb-3"><div class="card-header"><i class="bi bi-buildings me-2 text-primary"></i>Conjunto</div>
